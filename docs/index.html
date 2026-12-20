@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aktien-Radar</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Radar">
+<meta name="theme-color" content="#121212">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #121212; --surface-1: #191919; --surface-2: #222222; --line: #2e2e2e;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    --good: #0aac23; --critical: #eb6263; --warning: #d28e05;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text-primary);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 14px 48px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 8px 2px 18px; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -0.02em; white-space: nowrap; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-secondary);
+    margin: 30px 2px 10px; font-weight: 600; }
+  .stand { color: var(--text-secondary); font-size: 13px; }
+  .demo { background: var(--warning); color: #111; font-weight: 700; font-size: 12px; padding: 3px 8px;
+    border-radius: 6px; margin-left: 8px; }
+  .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .kopf { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .ticker { font-size: 22px; font-weight: 700; }
+  .rang { color: var(--text-secondary); font-size: 14px; margin-right: 6px; }
+  .punkte { background: var(--surface-2); border-radius: 999px; padding: 4px 10px; font-size: 13px; white-space: nowrap; }
+  .kurs { font-size: 15px; margin-top: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; }
+  .chip { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; font-size: 12.5px; }
+  .warn { border-left: 3px solid var(--warning); background: var(--surface-2); padding: 8px 10px;
+    border-radius: 6px; font-size: 13.5px; margin: 8px 0; }
+  .chartbox { position: relative; height: 190px; margin: 8px 0 4px; }
+  .legende { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 0; }
+  .legende i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 5px; }
+  .plan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .zelle { background: var(--surface-2); border-radius: 10px; padding: 8px 10px; }
+  .zelle .l { font-size: 11.5px; color: var(--text-secondary); }
+  .zelle .w { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .plus { color: var(--good); } .minus { color: var(--critical); }
+  details { margin-top: 10px; font-size: 13.5px; color: var(--text-secondary); }
+  details ul { padding-left: 18px; margin: 6px 0; }
+  .text { white-space: pre-wrap; font-size: 14.5px; }
+  .kacheln { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+  .kachel { background: var(--surface-1); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  .kachel .l { font-size: 12px; color: var(--text-secondary); }
+  .kachel .w { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 7px 4px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-secondary); font-weight: 500; font-size: 11.5px; }
+  .hinweis { color: var(--text-secondary); font-size: 12.5px; margin-top: 10px; }
+  .leer { color: var(--text-secondary); text-align: center; padding: 26px 10px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Aktien-Radar</h1></div>
+    <div class="stand"><span id="stand">lädt …</span> · <a href="coins/" style="color:var(--series-1)">Coins</a></div>
+  </header>
+
+  <div id="login" class="card" hidden style="text-align:center;padding:28px 18px">
+    <form id="login-form">
+      <div style="font-size:17px;font-weight:600;margin-bottom:12px">Passwort</div>
+      <input id="pw" type="password" autocomplete="current-password" style="width:100%;font-size:17px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--text-primary)">
+      <button style="margin-top:12px;width:100%;font-size:17px;padding:12px;border:0;border-radius:10px;background:var(--series-1);color:#fff;font-weight:600">Öffnen</button>
+      <div id="fehler" hidden style="color:var(--critical);margin-top:10px">Falsches Passwort</div>
+    </form>
+  </div>
+  <div id="inhalt" hidden>
+  <h2>Kandidaten für heute</h2>
+  <div id="treffer"></div>
+
+  <div id="einordnung-block" hidden>
+    <h2>Einordnung</h2>
+    <div class="card text" id="einordnung"></div>
+  </div>
+
+  <h2>Bilanz: Was das Radar bisher gebracht hätte</h2>
+  <div id="bilanz"></div>
+
+  <h2>Backtest: Regeln an der Vergangenheit geprüft</h2>
+  <div id="backtest"></div>
+
+  </div>
+  <p class="hinweis">Radar, keine Prognose. Jeder Trade nach Plan: Einstieg zur Eröffnung, Stopp und Ziel
+    sofort als Order setzen, spätestens nach 20 Handelstagen raus.</p>
+</main>
+
+<script>
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const eur = v => (v == null ? "–" : v.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €");
+const zahl = v => (v == null ? "–" : v.toLocaleString("de-DE", { maximumFractionDigits: 2 }));
+const pz = v => (v == null ? "–" : (v > 0 ? "+" : "") + v.toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " %");
+const vz = v => (v > 0 ? "plus" : v < 0 ? "minus" : "");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+Chart.defaults.color = css("--text-secondary");
+Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+Chart.defaults.font.size = 11;
+
+const gemeinsam = (extra = {}) => ({
+  responsive: true, maintainAspectRatio: false, animation: false,
+  interaction: { mode: "index", intersect: false },
+  plugins: {
+    legend: { display: false },
+    tooltip: { backgroundColor: css("--surface-2"), borderColor: css("--line"), borderWidth: 1,
+      titleColor: css("--text-primary"), bodyColor: css("--text-primary"), padding: 10, ...extra.tooltip },
+  },
+  scales: {
+    x: { grid: { display: false }, ticks: { maxTicksLimit: 5, maxRotation: 0 } },
+    y: { grid: { color: css("--line") }, border: { display: false }, ticks: { maxTicksLimit: 5 } },
+  },
+  elements: { point: { radius: 0, hoverRadius: 4, hitRadius: 12 }, line: { borderWidth: 2, tension: 0.15 } },
+});
+
+function kursChart(canvas, c) {
+  new Chart(canvas, {
+    type: "line",
+    data: { labels: c.tage, datasets: [
+      { label: "Kurs", data: c.kurs, borderColor: css("--series-1") },
+      { label: "50-Tage-Linie", data: c.sma50, borderColor: css("--series-2"), borderWidth: 1.5 },
+      { label: "200-Tage-Linie", data: c.sma200, borderColor: css("--series-3"), borderWidth: 1.5 },
+    ] },
+    options: gemeinsam({ tooltip: { callbacks: { label: x => ` ${x.dataset.label}: ${zahl(x.parsed.y)}` } } }),
+  });
+}
+
+function summenChart(canvas, kurve, label) {
+  const daten = kurve.map(k => k.summe);
+  const letzte = daten.at(-1) ?? 0;
+  new Chart(canvas, {
+    type: "line",
+    data: { labels: kurve.map(k => new Date(k.tag).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" })),
+      datasets: [{ label, data: daten, borderColor: letzte >= 0 ? css("--good") : css("--critical") }] },
+    options: gemeinsam({ tooltip: { callbacks: { label: x => ` ${label}: ${eur(x.parsed.y)}` } } }),
+  });
+}
+
+function zelle(l, w, klasse = "") { return `<div class="zelle"><div class="l">${l}</div><div class="w ${klasse}">${w}</div></div>`; }
+function kachel(l, w, klasse = "") { return `<div class="kachel"><div class="l">${l}</div><div class="w ${klasse}">${w}</div></div>`; }
+
+function trefferKarte(t, i) {
+  const p = t.plan;
+  const tageBisZahlen = t.zahlen_termin ? Math.round((new Date(t.zahlen_termin) - new Date()) / 864e5) : null;
+  const news = (t.news || []).length
+    ? `<details><summary>Schlagzeilen (${t.news.length})</summary><ul>${t.news.map(n => `<li>${esc(n)}</li>`).join("")}</ul></details>` : "";
+  return `<div class="card">
+    <div class="kopf">
+      <div><span class="rang">${i + 1}</span><span class="ticker">${esc(t.ticker)}</span>
+        <div class="kurs">${zahl(t.kurs)} · <span class="${vz(t.tag_prozent)}">${pz(t.tag_prozent)}</span> heute · RSI ${t.rsi}</div></div>
+      <div class="punkte">${t.punkte} ${t.punkte === 1 ? "Punkt" : "Punkte"}</div>
+    </div>
+    <div class="chips">${t.signale.map(s => `<span class="chip">${esc(s)}</span>`).join("")}</div>
+    ${tageBisZahlen != null && tageBisZahlen >= 0 && tageBisZahlen <= 10
+      ? `<div class="warn">Quartalszahlen am ${new Date(t.zahlen_termin).toLocaleDateString("de-DE")} (in ${tageBisZahlen} Tagen) – der Kurs kann dann stark springen, auch über den Stopp hinweg.</div>` : ""}
+    ${p.zu_teuer ? `<div class="warn">Mit deinem Topf ist bei dieser Aktie kein Stück möglich, ohne die Risikogrenze zu reißen.</div>` : ""}
+    <div class="chartbox"><canvas id="c${i}" aria-label="Kursverlauf ${esc(t.ticker)} der letzten sechs Monate mit 50- und 200-Tage-Linie" role="img"></canvas></div>
+    <div class="legende"><span><i style="background:var(--series-1)"></i>Kurs</span><span><i style="background:var(--series-2)"></i>50 Tage</span><span><i style="background:var(--series-3)"></i>200 Tage</span></div>
+    <div class="plan">
+      ${zelle("Einstieg ca.", zahl(p.einstieg_ca))}
+      ${zelle("Stopp", zahl(p.stopp), "minus")}
+      ${zelle("Ziel", zahl(p.ziel), "plus")}
+      ${zelle("Stück", p.stueck)}
+      ${zelle("Max. Verlust", eur(p.max_verlust_euro), "minus")}
+      ${zelle("Chance", eur(p.chance_euro), "plus")}
+    </div>
+    <div class="hinweis">Einsatz ${eur(p.einsatz_euro)} · Gebühren ${p.gebuehren_anteil_prozent ?? "–"} % des Einsatzes</div>
+    ${news}
+  </div>`;
+}
+
+function bilanzBlock(b) {
+  const el = document.getElementById("bilanz");
+  if (!b || !b.abgeschlossen) {
+    el.innerHTML = `<div class="card leer">Noch keine abgeschlossenen Trades. Das Radar sammelt ab jetzt jeden Tag –
+      nach 20 abgeschlossenen Trades kommt der Prüfpunkt: Radar gegen DAX.${b && b.offen ? `<br>${b.offen} Trades laufen gerade.` : ""}</div>`;
+    return;
+  }
+  const pp = b.pruefpunkt || {};
+  const ppText = { laeuft: `Läuft: ${pp.trades} von ${pp.ziel_trades} Trades`, bestanden: "Bestanden: Radar schlägt den DAX",
+    durchgefallen: "Durchgefallen: DAX war besser. Schluss mit echtem Geld." }[pp.status] || "";
+  const ppFarbe = { laeuft: "var(--warning)", bestanden: "var(--good)", durchgefallen: "var(--critical)" }[pp.status];
+  el.innerHTML = `<div class="card" style="border-left:3px solid ${ppFarbe}">
+      <div style="font-weight:600">Prüfpunkt nach ${pp.ziel_trades} Trades</div>
+      <div style="margin-top:4px">${ppText}</div>
+      ${pp.radar_prozent != null ? `<div class="hinweis">Radar ${pz(pp.radar_prozent)} auf den Topf · DAX im selben Zeitraum ${pz(pp.dax_prozent)}</div>` : ""}
+      <div class="balken" style="height:6px;background:var(--surface-2);border-radius:3px;margin-top:8px;overflow:hidden">
+        <span style="display:block;height:100%;width:${Math.min(100, (pp.trades || 0) / (pp.ziel_trades || 20) * 100)}%;background:${ppFarbe}"></span></div>
+    </div>
+    <div class="kacheln">
+      ${kachel("Ergebnis gesamt", eur(b.gewinn_gesamt_euro), vz(b.gewinn_gesamt_euro))}
+      ${kachel("Trefferquote", zahl(b.trefferquote_prozent) + " %")}
+      ${kachel("Abgeschlossen", b.abgeschlossen)}
+      ${kachel("Laufen noch", b.offen)}
+    </div>
+    <div class="card"><div class="chartbox"><canvas id="bilanzChart" role="img" aria-label="Aufsummierter Gewinn oder Verlust aller Radar-Trades"></canvas></div>
+    <details><summary>Letzte Trades</summary><table><tr><th>Signal</th><th>Aktie</th><th>Ausstieg</th><th>Ergebnis</th></tr>
+      ${b.letzte.map(t => `<tr><td>${new Date(t.datum).toLocaleDateString("de-DE")}</td><td>${esc(t.ticker)}</td>
+        <td>${t.offen ? "läuft" : t.grund}</td><td class="${vz(t.gewinn_euro)}">${t.offen ? "–" : eur(t.gewinn_euro)}</td></tr>`).join("")}
+    </table></details></div>`;
+  summenChart(document.getElementById("bilanzChart"), b.kurve, "Summe");
+}
+
+function backtestBlock(bt) {
+  const el = document.getElementById("backtest");
+  if (!bt || !bt.trades) { el.innerHTML = `<div class="card leer">Noch kein Backtest gelaufen.</div>`; return; }
+  el.innerHTML = `${bt.demo ? `<div class="warn">Demo-Daten – diese Zahlen sagen nichts über echte Aktien.</div>` : ""}
+    <div class="kacheln">
+      ${kachel("Radar-Trades " + bt.zeitraum, eur(bt.gewinn_gesamt_euro), vz(bt.gewinn_gesamt_euro))}
+      ${kachel("Kaufen & halten", eur(bt.kaufen_halten_euro), vz(bt.kaufen_halten_euro))}
+      ${kachel("Trefferquote", zahl(bt.trefferquote_prozent) + " %")}
+      ${kachel("Ø je Trade", eur(bt.schnitt_je_trade_euro), vz(bt.schnitt_je_trade_euro))}
+    </div>
+    <div class="card"><div class="chartbox"><canvas id="btChart" role="img" aria-label="Aufsummierter Gewinn im Backtest"></canvas></div>
+      <div class="hinweis">${bt.trades} Trades · Ausstiege: ${Object.entries(bt.ausstiege).map(([k, v]) => `${k} ${v}`).join(" · ")}</div></div>
+    <div class="card"><table>
+      <tr><th>Signal: Ø Kursplus danach</th><th>5 Tage</th><th>20 Tage</th><th>Anzahl</th></tr>
+      ${bt.je_signal.map(s => `<tr><td>${esc(s.signal)}</td>
+        <td class="${vz(s.plus_5t - s.basis_5t)}">${pz(s.plus_5t)}</td>
+        <td class="${vz(s.plus_20t - s.basis_20t)}">${pz(s.plus_20t)}</td><td>${s.anzahl}</td></tr>`).join("")}
+      <tr><td>Zum Vergleich: irgendein Tag</td><td>${pz(bt.je_signal[0]?.basis_5t)}</td><td>${pz(bt.je_signal[0]?.basis_20t)}</td><td></td></tr>
+    </table>
+    <div class="hinweis">Grün = besser als ein zufälliger Tag, rot = schlechter. Achtung: Die Watchlist besteht aus heutigen Gewinnern,
+      das schönt die Vergangenheit. Der echte Beweis ist die Bilanz oben.</div></div>`;
+  summenChart(document.getElementById("btChart"), bt.kurve, "Backtest");
+}
+
+function anzeigen(d) {
+  document.getElementById("login").hidden = true;
+  document.getElementById("inhalt").hidden = false;
+  document.getElementById("stand").innerHTML = `Stand ${esc(d.stand)}${d.demo ? '<span class="demo">DEMO</span>' : ""}`;
+  const tr = document.getElementById("treffer");
+  tr.innerHTML = d.treffer.length ? d.treffer.map(trefferKarte).join("")
+    : `<div class="card leer">Heute keine Kandidaten. Nicht handeln ist auch eine Entscheidung.</div>`;
+  d.treffer.forEach((t, i) => kursChart(document.getElementById("c" + i), t.chart));
+  if (d.einordnung) { document.getElementById("einordnung").textContent = d.einordnung; document.getElementById("einordnung-block").hidden = false; }
+  bilanzBlock(d.bilanz);
+  backtestBlock(d.backtest);
+}
+
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function entschluesseln(p, pw) {
+  const basis = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(p.salz), iterations: p.runden, hash: "SHA-256" },
+    basis, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const klar = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(p.nonce) }, key, b64(p.daten));
+  return JSON.parse(new TextDecoder().decode(klar));
+}
+
+const merken = { get() { try { return localStorage.getItem("radar-pw"); } catch { return null; } },
+  set(v) { try { localStorage.setItem("radar-pw", v); } catch {} }, weg() { try { localStorage.removeItem("radar-pw"); } catch {} } };
+
+async function start() {
+  const r = await fetch("daten.enc.json?" + Date.now());
+  if (!r.ok) {  // noch kein echter Lauf -> Demo zeigen
+    const d = await (await fetch("daten.json?" + Date.now())).json();
+    return anzeigen(d);
+  }
+  const paket = await r.json();
+  const versuch = async pw => { try { anzeigen(await entschluesseln(paket, pw)); merken.set(pw); return true; } catch { return false; } };
+  const gespeichert = merken.get();
+  if (gespeichert && await versuch(gespeichert)) return;
+  merken.weg();
+  document.getElementById("stand").textContent = "gesperrt";
+  document.getElementById("login").hidden = false;
+  document.getElementById("login-form").onsubmit = async e => {
+    e.preventDefault();
+    const ok = await versuch(document.getElementById("pw").value);
+    if (!ok) document.getElementById("fehler").hidden = false;
+  };
+}
+start().catch(e => { document.getElementById("stand").textContent = "Daten nicht ladbar"; console.error(e); });
+</script>
+</body>
+</html>
