@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coin-Radar</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coins">
+<meta name="theme-color" content="#120f1c">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #120f1c; --surface-1: #1b1729; --surface-2: #252036; --line: #332d47;
+    --text-primary: #efefef; --text-secondary: #a49fb6;
+    --accent: #9887ef; --good: #0aac23; --critical: #eb6263; --warning: #d28e05;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text-primary);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px 14px 48px; }
+  header { display: flex; justify-content: flex-start; align-items: center; gap: 10px; margin: 8px 2px 14px; flex-wrap: wrap; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -0.02em; }
+  .status { color: var(--text-secondary); font-size: 13px; display: flex; align-items: center; gap: 10px; }
+  button, .knopf { font: inherit; font-size: 13.5px; color: var(--text-primary); background: var(--surface-2);
+    border: 1px solid var(--line); border-radius: 9px; padding: 7px 12px; cursor: pointer; text-decoration: none; }
+  button.primaer { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .regeln { background: var(--surface-1); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border-radius: 12px; padding: 10px 14px; font-size: 13.5px; color: var(--text-secondary); margin-bottom: 16px; }
+  .regeln b { color: var(--text-primary); }
+  .raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+  .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+  .kopf { display: flex; gap: 12px; align-items: center; }
+  .kopf img { width: 42px; height: 42px; border-radius: 50%; background: var(--surface-2); object-fit: cover; flex: none; }
+  .sym { font-size: 19px; font-weight: 700; }
+  .name { color: var(--text-secondary); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+  .score { margin-left: auto; text-align: right; }
+  .score .w { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .score .l { font-size: 11px; color: var(--text-secondary); }
+  .balken { height: 6px; background: var(--surface-2); border-radius: 3px; margin: 10px 0 4px; overflow: hidden; }
+  .balken span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #ff4fd8); }
+  .werte { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .z { background: var(--surface-2); border-radius: 9px; padding: 6px 8px; }
+  .z .l { font-size: 11px; color: var(--text-secondary); }
+  .z .w { font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .plus { color: var(--good); } .minus { color: var(--critical); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { font-size: 12px; border-radius: 7px; padding: 2px 8px; background: var(--surface-2); border: 1px solid var(--line); }
+  .chip.warn { border-color: var(--warning); color: #f5c463; }
+  .chip.rot { border-color: var(--critical); color: #ff9a9a; }
+  .chartbox { position: relative; height: 92px; margin-top: 10px; }
+  .kauf { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .kauf span { display: block; height: 100%; }
+  .kauf span + span { border-left: 2px solid var(--surface-1); }
+  .klein { font-size: 12px; color: var(--text-secondary); }
+  .rug { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: 13px; }
+  .ampel { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  .aktionen { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  iframe { width: 100%; height: 420px; border: 0; border-radius: 10px; margin-top: 10px; }
+  .leer { color: var(--text-secondary); text-align: center; padding: 30px; }
+  input { font: inherit; font-size: 14px; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; }
+  .pos { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .fehler { color: #ff9a9a; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Coin-Radar</h1><a class="knopf" href="../" style="margin-left:auto">Aktien</a>
+    <div class="status"><span id="status">lädt …</span><button class="primaer" id="neu">Aktualisieren</button></div>
+  </header>
+
+  <div class="regeln"><b>Spielregeln:</b> Max. 20 $ pro Coin · <b>Verdoppelt? Sofort die Hälfte verkaufen</b> – Einsatz zurück, Rest ist Freispiel ·
+    Bei −50 % raus, nie nachkaufen · Rote Rug-Ampel = Finger weg · „Werbung“ heißt: Hype ist gekauft.</div>
+
+  <div class="card" id="konto" style="margin-bottom:16px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">
+      <b>Heute eingesetzt: <span id="heute"></span></b>
+      <span class="klein">Tageslimit <input id="limit" type="number" min="5" step="5" style="width:64px"> $</span>
+    </div>
+    <div class="balken"><span id="limitbalken" style="width:0%"></span></div>
+    <form id="kauf" class="aktionen" style="margin-top:8px">
+      <input id="k-coin" placeholder="Coin, z. B. BONK" required style="flex:1;min-width:120px">
+      <input id="k-betrag" type="number" min="1" step="1" placeholder="$" required style="width:70px">
+      <button class="primaer">Kauf eintragen</button>
+    </form>
+    <div id="offen"></div>
+    <div id="monat" class="klein" style="margin-top:10px"></div>
+  </div>
+  <div class="card leer" id="gesperrt" hidden><b style="color:var(--text-primary)">Tageslimit erreicht.</b><br>
+    Die Hinweise sind bis morgen gesperrt. Das ist kein Bug, das ist der Plan.</div>
+
+  <div class="raster" id="liste"></div>
+  <p class="klein" style="margin-top:18px">Daten: GeckoTerminal (Trends), DexScreener (Kurse, Volumen, Werbung), RugCheck (Sicherheitsprüfung).
+    Hype-Score = Beschleunigung des Volumens, Kaufdruck, Kursmomentum und Aktivität der letzten Stunde. Kein Signal für Gewinn, nur für Bewegung.</p>
+</main>
+
+<script>
+const MAX_KANDIDATEN = 30, ANZEIGEN = 8, MIN_LIQUIDITAET = 15000, AUTO_SEKUNDEN = 90;
+const STABIL = new Set(["So11111111111111111111111111111111111111112", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"]);  // SOL, USDC, USDT
+
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const usd = v => v == null ? "–" : v >= 1e9 ? (v / 1e9).toFixed(1) + " Mrd $" : v >= 1e6 ? (v / 1e6).toFixed(1) + " Mio $" : v >= 1e3 ? Math.round(v / 1e3) + " Tsd $" : v.toFixed(0) + " $";
+const preis = v => { v = Number(v); if (!v) return "–"; return v >= 1 ? v.toFixed(3) + " $" : v.toPrecision(3) + " $"; };
+const pz = v => v == null ? "–" : (v > 0 ? "+" : "") + Number(v).toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " %";
+const vz = v => v > 0 ? "plus" : v < 0 ? "minus" : "";
+const alter = ms => { const h = (Date.now() - ms) / 36e5; return h < 1 ? Math.round(h * 60) + " Min" : h < 48 ? Math.round(h) + " Std" : Math.round(h / 24) + " Tage"; };
+const holJson = async url => { const r = await fetch(url, { headers: { accept: "application/json" } }); if (!r.ok) throw new Error(r.status); return r.json(); };
+
+Chart.defaults.color = css("--text-secondary");
+Chart.defaults.font.size = 10;
+const charts = [];
+
+async function kandidatenSammeln() {
+  const quellen = { trend: false, werbung: false };
+  const mints = new Map();  // mint -> {trend, werbung}
+  try {
+    const g = await holJson("https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?page=1");
+    for (const p of g.data || []) {
+      const id = p.relationships?.base_token?.data?.id || "";
+      const mint = id.replace(/^solana_/, "");
+      if (mint && !STABIL.has(mint)) mints.set(mint, { ...(mints.get(mint) || {}), trend: true });
+    }
+    quellen.trend = true;
+  } catch (e) { console.warn("GeckoTerminal", e); }
+  try {
+    const b = await holJson("https://api.dexscreener.com/token-boosts/latest/v1");
+    for (const x of b || []) if (x.chainId === "solana" && !STABIL.has(x.tokenAddress))
+      mints.set(x.tokenAddress, { ...(mints.get(x.tokenAddress) || {}), werbung: true });
+    quellen.werbung = true;
+  } catch (e) { console.warn("DexScreener Boosts", e); }
+  return { mints: [...mints.entries()].slice(0, MAX_KANDIDATEN), quellen };
+}
+
+function hypeScore(p) {
+  const v = p.volume || {}, t = p.txns?.h1 || {}, c = p.priceChange || {};
+  const beschl = (v.h1 || 0) / Math.max((v.h6 || 0) / 6, 1);
+  const kaeufe = t.buys || 0, verkaeufe = t.sells || 0, summe = kaeufe + verkaeufe;
+  const druck = summe ? kaeufe / summe : 0.5;
+  let s = 0;
+  s += 30 * Math.min(beschl, 3) / 3;
+  s += 25 * Math.min(Math.max((druck - 0.5) * 2, 0), 1);
+  s += 20 * Math.min(Math.max(c.h1 || 0, 0), 50) / 50;
+  s += (c.m5 || 0) > 0 ? 10 : 0;
+  s += 15 * Math.min(summe / 1000, 1);
+  return { score: Math.round(s), beschl, druck, kaeufe, verkaeufe };
+}
+
+async function rugCheck(mint) {
+  try {
+    const r = await holJson(`https://api.rugcheck.xyz/v1/tokens/${mint}/report/summary`);
+    const risiken = r.risks || [];
+    const gefahr = risiken.filter(x => (x.level || "").toLowerCase() === "danger");
+    const warn = risiken.filter(x => (x.level || "").toLowerCase() === "warn");
+    return { stufe: gefahr.length ? "rot" : warn.length ? "gelb" : "gruen", risiken: [...gefahr, ...warn].map(x => x.name).slice(0, 4) };
+  } catch { return { stufe: "unbekannt", risiken: [] }; }
+}
+
+function karte(k, i) {
+  const p = k.paar, h = k.hype, c = p.priceChange || {};
+  const flags = [];
+  if (k.werbung) flags.push(`<span class="chip warn">Werbung (Boost gekauft)</span>`);
+  if (k.trend) flags.push(`<span class="chip">Trend bei GeckoTerminal</span>`);
+  if (p.pairCreatedAt && Date.now() - p.pairCreatedAt < 2 * 36e5) flags.push(`<span class="chip rot">Brandneu: ${alter(p.pairCreatedAt)}</span>`);
+  if ((p.liquidity?.usd || 0) < 50000) flags.push(`<span class="chip warn">Dünne Liquidität</span>`);
+  const rugFarbe = { rot: "var(--critical)", gelb: "var(--warning)", gruen: "var(--good)", unbekannt: "var(--text-secondary)" };
+  const rugText = { rot: "Gefährlich", gelb: "Auffälligkeiten", gruen: "Keine größeren Warnungen", unbekannt: "Prüfung nicht erreichbar" };
+  const r = k.rug || { stufe: "unbekannt", risiken: [] };
+  const anteil = h.kaeufe + h.verkaeufe ? Math.round(h.kaeufe / (h.kaeufe + h.verkaeufe) * 100) : 50;
+  return `<div class="card" style="${r.stufe === "rot" ? "opacity:.5" : ""}">
+    <div class="kopf">
+      <img src="${esc(p.info?.imageUrl || "")}" alt="" onerror="this.style.visibility='hidden'">
+      <div><div class="sym">${esc(p.baseToken?.symbol)}</div><div class="name">${esc(p.baseToken?.name)} · ${p.pairCreatedAt ? alter(p.pairCreatedAt) + " alt" : ""}</div></div>
+      <div class="score"><div class="w">${h.score}</div><div class="l">Hype-Score</div></div>
+    </div>
+    <div class="balken"><span style="width:${h.score}%"></span></div>
+    <div class="werte">
+      <div class="z"><div class="l">Preis</div><div class="w">${preis(p.priceUsd)}</div></div>
+      <div class="z"><div class="l">1 Std</div><div class="w ${vz(c.h1)}">${pz(c.h1)}</div></div>
+      <div class="z"><div class="l">Börsenwert</div><div class="w">${usd(p.marketCap || p.fdv)}</div></div>
+      <div class="z"><div class="l">Volumen 1 Std</div><div class="w">${usd(p.volume?.h1)}</div></div>
+      <div class="z"><div class="l">Beschleunigung</div><div class="w">${h.beschl.toFixed(1)}×</div></div>
+      <div class="z"><div class="l">Liquidität</div><div class="w">${usd(p.liquidity?.usd)}</div></div>
+    </div>
+    <div class="klein" style="margin-top:10px">Käufe vs. Verkäufe letzte Stunde: ${h.kaeufe} / ${h.verkaeufe}</div>
+    <div class="kauf"><span style="width:${anteil}%;background:var(--good)"></span><span style="width:${100 - anteil}%;background:var(--critical)"></span></div>
+    <div class="chartbox"><canvas id="c${i}" role="img" aria-label="Kursveränderung über 5 Minuten, 1, 6 und 24 Stunden"></canvas></div>
+    <div class="chips">${flags.join("")}</div>
+    <div class="rug"><span class="ampel" style="background:${rugFarbe[r.stufe]}"></span><b>Rug-Check:</b> ${rugText[r.stufe]}
+      ${r.risiken.length ? `<div class="klein" style="margin-top:4px">${r.risiken.map(esc).join(" · ")}</div>` : ""}</div>
+    <div class="aktionen">
+      <button data-chart="${i}">Live-Chart</button>
+      <button data-kopie="${esc(p.baseToken?.address)}">Adresse kopieren</button>
+      <a class="knopf" href="${esc(p.url)}" target="_blank" rel="noopener">DexScreener</a>
+      <a class="knopf" href="https://rugcheck.xyz/tokens/${esc(p.baseToken?.address)}" target="_blank" rel="noopener">RugCheck</a>
+    </div>
+    <div id="emb${i}" data-pair="${esc(p.pairAddress)}"></div>
+  </div>`;
+}
+
+function minichart(canvas, c) {
+  const werte = [c.m5, c.h1, c.h6, c.h24].map(x => x ?? 0);
+  charts.push(new Chart(canvas, {
+    type: "bar",
+    data: { labels: ["5 Min", "1 Std", "6 Std", "24 Std"],
+      datasets: [{ data: werte, backgroundColor: werte.map(v => v >= 0 ? css("--good") : css("--critical")), borderRadius: 4, borderSkipped: false, maxBarThickness: 28 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: x => " " + pz(x.parsed.y) } } },
+      scales: { x: { grid: { display: false } }, y: { grid: { color: css("--line") }, border: { display: false }, ticks: { maxTicksLimit: 3, callback: v => v + " %" } } } },
+  }));
+}
+
+let laeuft = false, countdown = AUTO_SEKUNDEN;
+async function laden() {
+  if (laeuft) return; laeuft = true;
+  const st = document.getElementById("status");
+  st.textContent = "sucht …";
+  try {
+    const { mints, quellen } = await kandidatenSammeln();
+    if (!mints.length) throw new Error("Keine Datenquelle erreichbar");
+    const paare = await holJson(`https://api.dexscreener.com/tokens/v1/solana/${mints.map(m => m[0]).join(",")}`);
+    const bestes = new Map();
+    for (const p of paare || []) {
+      const m = p.baseToken?.address;
+      if (!m || STABIL.has(m)) continue;
+      if (!bestes.has(m) || (p.liquidity?.usd || 0) > (bestes.get(m).liquidity?.usd || 0)) bestes.set(m, p);
+    }
+    const meta = new Map(mints);
+    let liste = [...bestes.entries()]
+      .filter(([, p]) => (p.liquidity?.usd || 0) >= MIN_LIQUIDITAET)
+      .map(([m, p]) => ({ mint: m, paar: p, hype: hypeScore(p), ...(meta.get(m) || {}) }))
+      .sort((a, b) => b.hype.score - a.hype.score).slice(0, ANZEIGEN);
+    for (const k of liste) k.rug = await rugCheck(k.mint);  // nacheinander, um RugCheck zu schonen
+    liste.sort((a, b) => (a.rug.stufe === "rot") - (b.rug.stufe === "rot") || b.hype.score - a.hype.score);  // Gefährliche nach unten
+    charts.splice(0).forEach(c => c.destroy());
+    const el = document.getElementById("liste");
+    el.innerHTML = liste.length ? liste.map(karte).join("") : `<div class="card leer">Gerade nichts mit genug Liquidität. Kurz warten.</div>`;
+    liste.forEach((k, i) => minichart(document.getElementById("c" + i), k.paar.priceChange || {}));
+    const fehlend = [!quellen.trend && "Trends", !quellen.werbung && "Werbung"].filter(Boolean);
+    st.innerHTML = `Stand ${new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}` +
+      (fehlend.length ? ` · <span class="fehler">ohne ${fehlend.join(", ")}</span>` : "");
+  } catch (e) {
+    console.error(e);
+    st.innerHTML = `<span class="fehler">Daten nicht ladbar (${esc(e.message)})</span>`;
+  } finally { laeuft = false; countdown = AUTO_SEKUNDEN; }
+}
+
+document.getElementById("neu").onclick = laden;
+document.getElementById("liste").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.chart != null) {
+    const box = document.getElementById("emb" + b.dataset.chart);
+    box.innerHTML = box.innerHTML ? "" : `<iframe src="https://dexscreener.com/solana/${box.dataset.pair}?embed=1&theme=dark&info=0&trades=0" loading="lazy"></iframe>`;
+  }
+  if (b.dataset.kopie) {
+    try { await navigator.clipboard.writeText(b.dataset.kopie); b.textContent = "Kopiert – in Phantom einfügen"; }
+    catch { prompt("Adresse kopieren:", b.dataset.kopie); }
+  }
+});
+
+// ---------- Tageslimit, offene Zocks und Monatsbilanz (nur auf diesem Gerät gespeichert) ----------
+const speicher = (() => { let m = {}; return {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return k in m ? m[k] : d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { m[k] = v; } } }; })();
+const heuteStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const dollar = v => (v < 0 ? "−" : "") + Math.abs(v).toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " $";
+
+function konto() {
+  const log = speicher.get("zocks", []), limit = speicher.get("limit", 50);
+  const heute = log.filter(z => z.tag === heuteStr()).reduce((s, z) => s + z.einsatz, 0);
+  document.getElementById("limit").value = limit;
+  document.getElementById("heute").textContent = `${dollar(heute)} von ${dollar(limit)}`;
+  const bal = document.getElementById("limitbalken");
+  bal.style.width = Math.min(100, heute / limit * 100) + "%";
+  bal.style.background = heute >= limit ? "var(--critical)" : "";
+  const gesperrt = heute >= limit;
+  document.getElementById("gesperrt").hidden = !gesperrt;
+  document.getElementById("liste").hidden = gesperrt;
+  document.getElementById("kauf").hidden = gesperrt;
+  const offen = log.filter(z => z.ergebnis == null);
+  document.getElementById("offen").innerHTML = offen.length ? `<div class="klein" style="margin-top:10px">Offen</div>` +
+    offen.map(z => `<div class="pos"><span>${esc(z.coin)} · ${dollar(z.einsatz)} · seit ${new Date(z.zeit).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</span>
+      <button data-verkauf="${z.id}">Verkauft …</button></div>`).join("") : "";
+  const monat = heuteStr().slice(0, 7);
+  const zu = log.filter(z => z.ergebnis != null && z.tag.startsWith(monat));
+  const netto = zu.reduce((s, z) => s + z.ergebnis - z.einsatz, 0);
+  const treffer = zu.filter(z => z.ergebnis > z.einsatz).length;
+  document.getElementById("monat").innerHTML = zu.length
+    ? `<b style="color:var(--text-primary)">Diesen Monat:</b> <span class="${vz(netto)}" style="font-weight:700">${netto > 0 ? "+" : ""}${dollar(netto)}</span> netto · ${zu.length} ${zu.length === 1 ? "Zock" : "Zocks"} · ${treffer} im Plus`
+    : "Diesen Monat noch nichts abgeschlossen. Jeder Verkauf wird ehrlich mitgezählt, auch die Verluste.";
+}
+
+document.getElementById("limit").onchange = e => { speicher.set("limit", Math.max(5, Number(e.target.value) || 50)); konto(); };
+document.getElementById("kauf").onsubmit = e => {
+  e.preventDefault();
+  const log = speicher.get("zocks", []);
+  log.push({ id: Date.now(), tag: heuteStr(), zeit: Date.now(), coin: document.getElementById("k-coin").value.trim(),
+    einsatz: Number(document.getElementById("k-betrag").value), ergebnis: null });
+  speicher.set("zocks", log); e.target.reset(); konto();
+};
+document.getElementById("offen").addEventListener("click", e => {
+  const id = Number(e.target.dataset.verkauf); if (!id) return;
+  const wert = prompt("Für wie viel $ insgesamt verkauft? (0, wenn alles weg ist)");
+  if (wert == null || wert === "" || isNaN(Number(wert.replace(",", ".")))) return;
+  const log = speicher.get("zocks", []);
+  const z = log.find(x => x.id === id); if (z) z.ergebnis = Number(wert.replace(",", "."));
+  speicher.set("zocks", log); konto();
+});
+konto();
+setInterval(() => { if (new Date().getHours() === 0) konto(); if (document.hidden) return; if (--countdown <= 0) laden(); }, 1000);
+laden();
+</script>
+</body>
+</html>
