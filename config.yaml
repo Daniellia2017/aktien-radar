@@ -1,0 +1,121 @@
+# ============================================================
+#  AKTIEN-RADAR – Einstellungen
+#  Hier stellst du alles ein. Am Code musst du nichts ändern.
+# ============================================================
+
+# Welche Aktien beobachtet werden (Yahoo-Finance-Kürzel).
+# Deutsche Aktien enden auf .DE (Xetra). Liste frei erweiterbar.
+watchlist:
+  # --- DAX (Stand der Liste bitte gelegentlich prüfen) ---
+  - SAP.DE
+  - SIE.DE
+  - ALV.DE
+  - DTE.DE
+  - AIR.DE
+  - MUV2.DE
+  - RHM.DE
+  - SHL.DE
+  - MBG.DE
+  - BMW.DE
+  - VOW3.DE
+  - BAS.DE
+  - BAYN.DE
+  - IFX.DE
+  - DB1.DE
+  - DBK.DE
+  - CBK.DE
+  - EOAN.DE
+  - RWE.DE
+  - ADS.DE
+  - HEI.DE
+  - MTX.DE
+  - DHL.DE
+  - HNR1.DE
+  - VNA.DE
+  - BEI.DE
+  - HEN3.DE
+  - MRK.DE
+  - FRE.DE
+  - CON.DE
+  - SY1.DE
+  - ENR.DE
+  - P911.DE
+  - QIA.DE
+  - ZAL.DE
+  - G1A.DE
+  - PAH3.DE
+  - BNR.DE
+  # --- Große US-Werte ---
+  - AAPL
+  - MSFT
+  - NVDA
+  - AMZN
+  - GOOGL
+  - META
+  - TSLA
+  - AVGO
+  - JPM
+  - V
+  - LLY
+  - UNH
+  - XOM
+  - COST
+  - NFLX
+  - AMD
+
+# Wie viele Treffer maximal in die Morgen-Nachricht kommen
+max_treffer: 3
+
+# Dein Trading-Topf. Daraus rechnet das Radar Stückzahl, Stopp und Ziel.
+trading:
+  kapital_euro: 100               # Start mit 100 €; später z. B. 1000
+  risiko_pro_trade_prozent: 5     # max. Verlust je Trade, wenn der Stopp greift (hier 5 €)
+  max_anteil_pro_trade: 1.0       # bei 100 € immer nur eine Position gleichzeitig (bei 1000 €: 0.34)
+  stopp_atr: 2.0                  # Stopp = Kurs minus 2x durchschnittliche Tagesschwankung
+  ziel_atr: 3.0                   # Ziel  = Kurs plus 3x durchschnittliche Tagesschwankung
+  gebuehr_pro_order_euro: 1.0     # z. B. Neobroker; fließt in die Rechnung ein
+
+# Ab welcher Punktzahl eine Aktie überhaupt gemeldet wird
+mindest_punktzahl: 2
+
+# Die Signale. "gewicht" = Punkte, wenn das Signal anschlägt.
+# Ein Signal ausschalten: aktiv: false
+signale:
+  volumen_ausreisser:
+    aktiv: true
+    gewicht: 2
+    faktor: 2.5          # Volumen mind. 2,5x so hoch wie 20-Tage-Schnitt, Kurs im Plus
+  hoch_52_wochen:
+    aktiv: true
+    gewicht: 2           # Schlusskurs über dem höchsten Kurs der letzten 52 Wochen
+  golden_cross:
+    aktiv: true
+    gewicht: 1           # 50-Tage-Linie kreuzt 200-Tage-Linie von unten
+  ueberverkauft_im_aufwaertstrend:
+    aktiv: true
+    gewicht: 2
+    rsi_grenze: 30       # RSI unter 30, aber Kurs über 200-Tage-Linie
+  kurssprung:
+    aktiv: true
+    gewicht: 1
+    prozent: 3.0         # Eröffnung mind. 3 % über Vortagesschluss
+  relative_staerke:
+    aktiv: true
+    gewicht: 1
+    top_anteil: 0.1      # Beste 10 % der Watchlist nach 3-Monats-Performance
+
+# KI-Zusammenfassung (optional; ohne API-Schlüssel kommt eine reine Zahlen-Nachricht)
+ki:
+  aktiv: true
+  modell: claude-haiku-5-5   # günstig; für bessere Texte: claude-sonnet-5-5
+  max_tokens: 900
+
+# Prüfpunkt: Nach so vielen abgeschlossenen Trades muss das Radar besser sein als der DAX
+pruefpunkt:
+  trades: 20
+  vergleich: "^GDAXI"
+
+# Backtest: wie viele Jahre Geschichte und welche Haltedauern (Handelstage)
+backtest:
+  jahre: 5
+  haltedauern: [5, 20, 60]
