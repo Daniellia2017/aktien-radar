@@ -19,7 +19,7 @@ jobs:
       - run: |
           git config user.name "aktien-radar"
           git config user.email "radar@users.noreply.github.com"
-          git pull --rebase
           git add -A
           git diff --cached --quiet || git commit -m "Kursdaten-Export"
+          git pull --rebase -X theirs
           git push
